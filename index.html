@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>축의금 접수 장부</title>
+<meta name="theme-color" content="#18264d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="축의금 장부">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion, but a money tool: calm, exact, few hues
+   IDEA   the 청홍 of a Korean wedding: blue for the groom's side, red for the bride's, each its own sealed book
+   PICTURE the two sealed side books (청/홍) under the running total, then the working ledger
+   COLOUR deep 청 header field, white ground, 청 #1f3f8f and 홍 #c0283c as the two sides
+   TYPE   Gowun Batang for title and totals + Noto Sans KR for everything else
+   LAYOUT laptop: header band, two side books, form left / ledger right; phone: title, books, form, list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121318);--ink:light-dark(#1b1a1f,#ecebf0);--mut:light-dark(#68656f,#a19faa);--line:light-dark(#e3e1e8,#2c2d36);--panel:light-dark(#f6f6f9,#1a1b22);--head:light-dark(#18264d,#0d1530);--g:light-dark(#1f3f8f,#86a3f2);--b:light-dark(#c0283c,#f27b89);--gt:light-dark(#eef2fc,#161d33);--bt:light-dark(#fdeef0,#2a161b);--dup:light-dark(#fff1dc,#3a2c14);--noamt:light-dark(#fde8ec,#3b1c24);--ok:light-dark(#1d7a4d,#62c995)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+#noHint{margin:-6px 0 10px}
+td.nw{white-space:nowrap}
+td.nm b{white-space:nowrap}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--head);color:#fff}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:start}
+.tot{margin-top:22px}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Gowun Batang",serif;letter-spacing:-.02em;margin:0 0 12px}
+.meta{margin:0;color:#c9d2ec;font-size:15px}
+.sync{margin:10px 0 0;font-size:13px;color:#aebbe0}
+.sync.warn{color:#ffd28a}
+.tot .lbl{font-size:14px;color:#c9d2ec}
+.big{font:700 clamp(34px,5vw,56px)/1.1 "Gowun Batang",serif;letter-spacing:-.02em;white-space:nowrap}
+.sub{color:#c9d2ec;font-size:15px;margin-top:2px}
+.rope{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:16px;background:#2d3c68}
+.rope div{height:100%;transition:width .5s ease}
+#ropeG{background:#6f8fe8}
+#ropeB{background:#ef6a7c}
+.books{display:grid;gap:10px}
+.book{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff}
+.book.g{border-left:5px solid #6f8fe8}
+.book.b{border-left:5px solid #ef6a7c}
+.seal{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 17px "Gowun Batang",serif}
+.book.g .seal{background:#3d5fc4}.book.b .seal{background:#d23a51}
+.book h3{font:700 17px/1.2 "Gowun Batang",serif;margin:0}
+.book p{margin:2px 0 0;font-size:13px;color:#c9d2ec}
+.book p b{color:#fff;white-space:nowrap;font-weight:500}
+.book .btn{min-height:40px;font-size:14px;padding:0 16px;background:#fff;color:#18264d}
+.book .btn.lock{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);font-weight:500}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.form .fhead h2{margin:0}
+#sideSeg{flex:0 1 190px;min-width:140px}
+.fhead h2{min-width:0}
+.work .wrap{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:32px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.form{position:sticky;top:16px}
+.form h2,.sec h2{font:700 22px/1.2 "Gowun Batang",serif;margin:0 0 14px}
+.fld{margin-bottom:14px}
+.fld>label,.fld>.l,.row2 label,.row2 .l{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
+.row2{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px}
+input[type=text],input[type=number],input[type=search],input[type=password],textarea,select{font:16px "Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:110px;resize:vertical}
+input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible,.seg input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:42px;font-size:15px;cursor:pointer;padding:0 6px;white-space:nowrap}
+.seg label+label span{border-left:1px solid var(--line)}
+.seg input:checked+span{background:var(--ink);color:var(--bg);font-weight:700}
+#sideSeg input[value=g]:checked+span{background:var(--g);color:#fff}
+#sideSeg input[value=b]:checked+span{background:var(--b);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{font:14px "Noto Sans KR",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.chips button:hover{border-color:var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin-top:6px;min-height:1.2em}
+.hint.warn{color:var(--b)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn{font:700 16px "Noto Sans KR",sans-serif;border:0;border-radius:10px;padding:0 18px;min-height:46px;cursor:pointer;background:var(--ink);color:var(--bg);white-space:nowrap}
+.btn.main{flex:1}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.del{background:transparent;color:var(--b);border:1px solid var(--b);font-weight:500}
+.btn.g{background:var(--g);color:#fff}.btn.b{background:var(--b);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.editing{border-color:var(--g);box-shadow:0 0 0 2px color-mix(in srgb,var(--g) 30%,transparent)}
+.gate{font-size:15px;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px;margin-bottom:14px;color:var(--mut)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{font:15px "Noto Sans KR",sans-serif;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs em{font-style:normal;opacity:.7;margin-left:4px}
+.tools .grow{flex:1 1 180px}
+.tools select{width:auto}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:500;background:var(--panel);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:color-mix(in srgb,var(--panel) 70%,transparent)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dg{background:var(--g)}.db{background:var(--b)}
+tr.dup td{background:var(--dup)}
+tr.noamt td{background:var(--noamt)}
+tr.thx td{color:var(--mut)}
+tr.sample td{color:var(--mut);font-style:italic;cursor:default}
+tr.sel td{box-shadow:inset 0 2px 0 var(--g),inset 0 -2px 0 var(--g)}
+.wn{display:block;font-size:13px;color:var(--mut);font-weight:400}
+.pay{list-style:none;margin:0;padding:0}
+.pay li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pay b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.chk{width:22px;height:22px;accent-color:var(--ok);cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+.empty{padding:14px 12px;font-size:14px;color:var(--mut)}
+.sum{border-top:1px solid var(--line)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.sec h3{font-size:16px;margin:0 0 10px}
+.bar{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
+.bar .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar .t div{height:100%;background:var(--ink);border-radius:5px}
+.bar .v{white-space:nowrap;font-variant-numeric:tabular-nums}
+.chkl{list-style:none;margin:0;padding:0}
+.chkl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.chkl button{font:inherit;background:none;border:0;color:var(--g);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+.prog{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0 4px}
+.prog div{height:100%;background:var(--ok)}
+.io .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.io p{margin:0 0 12px;font-size:15px;color:var(--mut)}
+.io h2{font:700 20px/1.2 "Gowun Batang",serif;margin:0 0 10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;display:none;gap:14px;align-items:center;z-index:20;max-width:calc(100% - 32px)}
+#toast button{font:inherit;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font-weight:700}
+.ro{background:var(--noamt);border:1px solid var(--b);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:none}
+.veil{position:fixed;inset:0;background:color-mix(in srgb,#05070f 55%,transparent);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.veil.on{display:flex}
+.dlg{background:var(--bg);color:var(--ink);border-radius:16px;padding:24px;width:min(400px,100%);border-top:8px solid var(--g)}
+.dlg.b{border-top-color:var(--b)}
+.dlg h2{font:700 24px/1.2 "Gowun Batang",serif;margin:0 0 8px}
+.dlg p{margin:0 0 14px;font-size:15px;color:var(--mut)}
+.remember{display:flex;align-items:center;gap:8px;font-size:15px;margin:-4px 0 12px}
+.remember input{width:20px;height:20px;accent-color:var(--g)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
+.dlg .warnbox{font-size:14px;background:var(--noamt);border-radius:10px;padding:10px 12px;margin-bottom:14px;color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.rope div{transition:none}}
+@media(max-width:900px){.work .wrap{grid-template-columns:minmax(0,1fr)}.form{position:static}}
+@media(min-width:601px) and (max-width:900px){.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;grid-auto-flow:row dense}.form>.full,.form>.kind{grid-column:1/-1}}
+@media(max-width:700px){.top .wrap,.io .wrap,.books{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;text-align:left}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>축의금 접수 장부</h1>
+      <p class="meta">2026년 12월 5일 (토) 오전 11시 · 우리은행 본점<br>신랑 박민수 · 신부 박소진</p>
+      <div class="tot">
+        <div class="lbl" id="totLbl">열린 장부 합계</div>
+        <div class="big" id="totAmt">—</div>
+        <div class="sub" id="totSub">장부를 열면 합계가 보여요</div>
+        <div class="rope" id="rope" hidden aria-hidden="true"><div id="ropeG" style="width:50%"></div><div id="ropeB" style="width:50%"></div></div>
+      </div>
+      <p id="sync" class="sync">장부를 불러오는 중이에요…</p>
+    </div>
+    <div class="books" id="books" aria-label="장부 선택"></div>
+  </div>
+</header>
+
+<main class="band work">
+  <div class="wrap">
+    <form class="card form" id="form" autocomplete="off">
+      <div class="fhead full"><h2 id="formTitle">봉투 입력</h2><div class="seg" id="sideSeg" aria-label="측"></div></div>
+      <div class="ro full" id="roNote">보기 전용 권한이라 입력·수정은 할 수 없어요.</div>
+      <div class="gate full" id="gate">오른쪽 위에서 신랑측이나 신부측 장부를 접속 키로 열면 입력할 수 있어요.</div>
+      <div class="fld kind"><span class="l">손님 구분</span>
+        <div class="seg"><label><input type="radio" name="kind" value="self" id="kind-self" checked><span>본인 손님</span></label><label><input type="radio" name="kind" value="parent" id="kind-parent"><span>부모님 손님</span></label></div>
+      </div>
+      <div class="fld row2">
+        <div><label for="f-no">No</label><input type="number" id="f-no" min="1" inputmode="numeric"></div>
+        <div><label for="f-name">이름</label><input type="text" id="f-name" required></div>
+      </div>
+      <div class="hint full" id="noHint"></div>
+      <div class="fld"><label for="f-rel">관계·소속</label><input type="text" id="f-rel" placeholder="예: 회사 동기, 대학 친구"></div>
+      <div class="fld full"><label for="f-amt">금액 (만 원 단위)</label><input type="number" id="f-amt" min="0" step="0.5" inputmode="decimal">
+        <div class="chips" id="amtChips"></div>
+        <div class="hint" id="amtHint"></div>
+      </div>
+      <div class="fld full"><span class="l">받은 방법</span>
+        <div class="seg"><label><input type="radio" name="method" value="현장" id="m-site" checked><span>현장</span></label><label><input type="radio" name="method" value="계좌이체" id="m-bank"><span>계좌이체</span></label><label><input type="radio" name="method" value="기타" id="m-etc"><span>기타</span></label></div>
+      </div>
+      <div class="btns full">
+        <button class="btn main" type="submit" id="saveBtn">저장하고 다음 봉투</button>
+        <button class="btn ghost" type="button" id="cancelBtn" hidden>취소</button>
+        <button class="btn del" type="button" id="delBtn" hidden>삭제</button>
+      </div>
+      <div class="hint full">Enter로 저장돼요. 저장하면 번호가 하나 올라가요.</div>
+    </form>
+
+    <section aria-label="장부">
+      <div class="tools">
+        <div class="tabs" id="tabs"></div>
+        <input type="search" id="q" class="grow" placeholder="이름·관계 검색" aria-label="검색">
+        <select id="sort" aria-label="정렬"><option value="no">번호순</option><option value="amt">금액 큰 순</option><option value="new">최근 입력순</option></select>
+      </div>
+      <div class="tbl">
+        <table class="stack">
+          <thead><tr><th class="n">No</th><th>측</th><th>구분</th><th>이름</th><th>관계·소속</th><th class="n">금액</th><th>받은 방법</th><th>감사</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="emptyNote" hidden></div>
+      </div>
+      <div class="legend"><span><i style="background:var(--dup)"></i>같은 이름 2번 이상 (동명이인 확인)</span><span><i style="background:var(--noamt)"></i>금액이 비어 있음</span><span><span style="color:var(--mut)">회색 글씨</span> = 감사인사 완료</span></div>
+    </section>
+  </div>
+</main>
+
+<section class="band io sum">
+  <div class="wrap">
+    <div class="card">
+      <h2>엑셀로 내보내기</h2>
+      <p>열려 있는 장부만 엑셀 파일(.xlsx)로 바로 만들어요. '접수 장부'와 '요약' 시트가 들어 있고, 칸 순서는 기존 엑셀 장부와 같아요.</p>
+      <div class="btns"><button class="btn" type="button" id="xlsxBtn">엑셀 파일 저장</button><button class="btn ghost" type="button" id="copyBtn">엑셀 붙여넣기용 복사</button></div>
+      <div class="hint" id="xlsxHint"></div>
+      <h2 style="margin-top:22px">구글 시트</h2>
+      <p>장부는 각 측 구글 시트에 바로 저장돼요. 시트는 그 시트 주인 계정으로만 열려요.</p>
+      <div class="links" id="sheetLinks"></div>
+      <textarea id="copyBox" hidden readonly aria-label="복사할 내용"></textarea>
+    </div>
+    <div class="card">
+      <h2>엑셀에서 가져오기</h2>
+      <p>엑셀 '접수 장부'에서 No~감사인사 칸을 복사해 붙여넣으세요. 열려 있는 측의 줄만 들어가요. 이름이 빈 줄은 건너뛰고, 1000보다 작은 금액은 만 원 단위로 봐요.</p>
+      <textarea id="pasteBox" aria-label="붙여넣을 내용" placeholder="1	신랑측	본인 손님	김철수	회사 동기	100000		현장	O"></textarea>
+      <div class="btns"><button class="btn" type="button" id="importBtn">가져오기</button></div>
+      <div class="hint" id="importHint"></div>
+    </div>
+  </div>
+</section>
+
+<div class="veil" id="veil">
+  <form class="dlg" id="dlg" autocomplete="off">
+    <h2 id="dTitle">신랑측 장부 열기</h2>
+    <p id="dText">구글 시트에서 발급한 접속 키를 넣어 주세요.</p>
+    <div class="fld"><label for="d-key">접속 키</label><input type="text" id="d-key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></div>
+    <label class="remember"><input type="checkbox" id="d-remember" checked>이 기기에서 기억하기</label>
+    <div class="hint warn" id="dErr"></div>
+    <div class="btns"><button class="btn main" type="submit" id="dOk">열기</button><button class="btn ghost" type="button" id="dCancel">취소</button></div>
+  </form>
+</div>
+<div id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>되돌리기</button></div>
+
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>Number(n||0).toLocaleString('ko-KR')+'원';
+const SIDE={g:'신랑측',b:'신부측'},KIND={self:'본인 손님',parent:'부모님 손님'},METHODS=['현장','계좌이체','기타'],SIDES=['g','b'];
+const SAMPLE=[{side:'g',kind:'self',no:1,name:'김철수',rel:'회사 동기',amount:100000,method:'현장',thanked:true},{side:'g',kind:'parent',no:2,name:'이영희',rel:'어머니 친구',amount:50000,method:'현장',thanked:false},{side:'g',kind:'self',no:501,name:'정민호',rel:'대학 친구',amount:0,method:'계좌이체',thanked:false}];
+const BANK=501,POLL=30000;
+const CFG=window.GIFT_CONFIG||{};
+const urlOf=s=>{const u=String((CFG[s]&&CFG[s].url)||'').trim();return /^https:\/\/script\.google(usercontent)?\.com\//.test(u)||/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u)?u:''};
+const KK='gift-app-key-',QK='gift-app-queue-',CK='gift-app-cache-';
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let readOnly=false,keys={},server={g:[],b:[]},queue={g:{},b:{}},sheetUrl={},lastOk={},busy={},offline={},rows=[],editId=null,filter='all',lastDel=null,toastT=null,dlgSide=null;
+const te=new TextEncoder();
+
+function clean(d,side){return{id:String(d.id),side,kind:d.kind==='parent'?'parent':'self',no:Number(d.no)||0,name:String(d.name??''),rel:String(d.rel??''),amount:Math.max(0,Number(d.amount)||0),method:METHODS.includes(d.method)?d.method:'현장',thanked:!!d.thanked,t:Number(d.t)||0}}
+function newId(){return 'A'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function setSync(msg,warn){const s=$('sync');s.textContent=msg;s.classList.toggle('warn',!!warn)}
+const pending=s=>Object.keys(queue[s]).length;
+const hhmm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+
+/* rows on screen = what the sheet returned + changes still waiting to be sent */
+function compose(){
+  const out=[];
+  for(const s of SIDES){if(!keys[s])continue;
+    const m=new Map(server[s].map(r=>[String(r.id),clean(r,s)]));
+    for(const[id,op]of Object.entries(queue[s])){if(op.del)m.delete(id);else m.set(id,clean(op.row,s))}
+    out.push(...m.values())}
+  rows=out;render();status();
+}
+function status(){
+  const open=SIDES.filter(s=>keys[s]);
+  if(!open.length){setSync('오른쪽 위에서 장부를 열어 주세요.');return}
+  const n=open.reduce((a,s)=>a+pending(s),0),off=open.some(s=>offline[s]);
+  if(n&&off)setSync(`전송 대기 ${n}건 · 인터넷이 연결되면 자동으로 구글 시트에 보내요`,true);
+  else if(n)setSync(`구글 시트에 보내는 중… ${n}건`);
+  else if(off)setSync('구글 시트에 연결하지 못했어요 · 마지막으로 받은 내용을 보여 주고 있어요',true);
+  else{const t=Math.max(...open.map(s=>lastOk[s]||0));setSync(t?`구글 시트에 저장됨 · ${hhmm(t)} 확인`:'구글 시트에서 불러오는 중…')}
+}
+async function api(s,payload){
+  const url=urlOf(s);if(!url)throw{code:'nourl'};
+  let res;try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...payload,key:keys[s]})})}catch(e){throw{code:'network'}}
+  let j;try{j=await res.json()}catch(e){throw{code:'badresp'}}
+  if(!j||!j.ok)throw{code:(j&&j.error)||'server',message:j&&j.message};
+  if(j.side!==s)throw{code:'wrongside'};
+  return j;
+}
+function errText(e,s){
+  const other=SIDE[s==='g'?'b':'g'];
+  return({nourl:`config.js에 ${SIDE[s]} 웹 앱 주소가 없어요.`,badkey:'접속 키가 달라요. 구글 시트의 [축의금 > 지금 접속 키 보기]에서 확인해 주세요.',setup:'구글 시트에서 [축의금 > 처음 설정]을 먼저 해 주세요.',wrongside:`이 주소는 ${other} 시트예요. config.js의 주소를 확인해 주세요.`,network:'구글 시트에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.',badresp:'구글 시트 응답을 읽지 못했어요. 웹 앱 배포에서 액세스를 "모든 사용자"로 했는지 확인해 주세요.'})[e&&e.code]||('구글 시트 오류: '+((e&&e.message)||'알 수 없음'));
+}
+function accept(s,j){server[s]=Array.isArray(j.rows)?j.rows:[];sheetUrl[s]=/^https:\/\//.test(j.sheetUrl||'')?j.sheetUrl:'';lastOk[s]=Date.now();offline[s]=false;if(ls.get(KK+s))ls.set(CK+s,server[s])}
+async function sync(s){
+  if(!keys[s]||busy[s])return;busy[s]=true;
+  const sent={...queue[s]},ids=Object.keys(sent);
+  try{
+    const j=await api(s,ids.length?{action:'sync',saves:ids.filter(i=>!sent[i].del).map(i=>sent[i].row),deletes:ids.filter(i=>sent[i].del)}:{action:'list'});
+    for(const id of ids)if(queue[s][id]===sent[id])delete queue[s][id];
+    ls.set(QK+s,queue[s]);accept(s,j);
+  }catch(e){
+    if(e.code==='badkey'||e.code==='wrongside'||e.code==='setup'){toast(`${SIDE[s]}: ${errText(e,s)}`);forget(s)}
+    else offline[s]=true;
+  }finally{busy[s]=false}
+  compose();
+  if(keys[s]&&pending(s)&&!offline[s])setTimeout(()=>sync(s),300);
+}
+function syncAll(){for(const s of SIDES)if(keys[s])sync(s)}
+function enqueue(s,id,op){
+  if(op.del&&queue[s][id]&&!server[s].some(r=>String(r.id)===id))delete queue[s][id];
+  else queue[s][id]=op;
+  ls.set(QK+s,queue[s]);compose();sync(s);return true;
+}
+function forget(s){delete keys[s];ls.del(KK+s);ls.del(CK+s);server[s]=[];sheetUrl[s]='';if(editId&&!rows.some(r=>r.id===editId&&r.side!==s))resetForm(true);formState();compose()}
+
+/* ---------- side books + access-key dialog ---------- */
+function renderBooks(){
+  $('books').innerHTML=SIDES.map(s=>{
+    const open=!!keys[s],url=urlOf(s),list=rows.filter(r=>r.side===s),n=pending(s);
+    const par=list.filter(r=>r.kind==='parent').reduce((a,r)=>a+r.amount,0);
+    const stat=!url?'연결 주소 없음 · config.js를 확인해 주세요':open?`<b>${list.filter(r=>r.name.trim()).length}건 · ${won(list.reduce((a,r)=>a+r.amount,0))}</b> · 부모님 몫 <b>${won(par)}</b>`+(n?` · 전송 대기 <b>${n}</b>`:''):'잠겨 있어요';
+    const btn=open?`<button type="button" class="btn lock" data-lock="${s}">잠그기</button>`:`<button type="button" class="btn" data-open="${s}" ${url?'':'disabled'}>열기</button>`;
+    return `<div class="book ${s}"><div class="seal">${s==='g'?'靑':'紅'}</div><div><h3>${SIDE[s]} 장부</h3><p>${stat}</p></div>${btn}</div>`}).join('');
+  $('sheetLinks').innerHTML=SIDES.filter(s=>keys[s]&&sheetUrl[s]).map(s=>`<a href="${esc(sheetUrl[s])}" target="_blank" rel="noopener">${SIDE[s]} 구글 시트 열기</a>`).join('')||'<span class="hint">장부를 열면 여기에 시트 바로 가기가 생겨요.</span>';
+}
+$('books').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open)openDlg(b.dataset.open);if(b.dataset.lock)lockSide(b.dataset.lock)});
+function openDlg(s){
+  dlgSide=s;$('dlg').classList.toggle('b',s==='b');$('dTitle').textContent=`${SIDE[s]} 장부 열기`;
+  $('dText').textContent=`${SIDE[s]} 구글 시트에서 발급한 접속 키를 넣어 주세요.`;
+  $('d-key').value='';$('dErr').textContent='';$('veil').classList.add('on');$('d-key').focus();
+}
+function closeDlg(){$('veil').classList.remove('on');dlgSide=null}
+$('dCancel').addEventListener('click',closeDlg);
+$('veil').addEventListener('click',e=>{if(e.target===$('veil'))closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlgSide)closeDlg()});
+$('dlg').addEventListener('submit',async e=>{
+  e.preventDefault();const s=dlgSide;if(!s)return;const key=$('d-key').value.trim().toUpperCase(),err=$('dErr'),ok=$('dOk');
+  if(!key){err.textContent='접속 키를 넣어 주세요.';return}
+  ok.disabled=true;err.textContent='구글 시트에 연결 중…';keys[s]=key;
+  try{
+    const j=await api(s,{action:'list'});
+    if($('d-remember').checked)ls.set(KK+s,key);
+    accept(s,j);closeDlg();toast(`${SIDE[s]} 장부를 열었어요.`);formState();compose();if(pending(s))sync(s);
+  }catch(x){delete keys[s];err.textContent=errText(x,s)}
+  finally{ok.disabled=false}
+});
+function lockSide(s){
+  const n=pending(s);
+  if(n){toast(`구글 시트로 아직 못 보낸 봉투가 ${n}건 있어요. 인터넷을 연결한 뒤 잠가 주세요.`);sync(s);return}
+  forget(s);toast(`${SIDE[s]} 장부를 잠갔어요. 다시 열 때는 접속 키가 필요해요.`);
+}
+
+/* ---------- render ---------- */
+const sortNo=(a,b)=>a.side===b.side?(a.no-b.no||a.t-b.t):(a.side==='g'?-1:1);
+function agg(list){return{n:list.filter(r=>r.name.trim()).length,amt:list.reduce((s,r)=>s+r.amount,0)}}
+function gaps(side){const ns=rows.filter(r=>r.side===side&&r.no>0&&r.no<BANK).map(r=>r.no);if(!ns.length)return[];const max=Math.max(...ns),s=new Set(ns),out=[];for(let i=1;i<max;i++)if(!s.has(i))out.push(i);return out}
+function render(){
+  renderBooks();
+  const open=SIDES.filter(s=>keys[s]),both=open.length===2;
+  const dup={};for(const r of rows){const k=r.name.trim();if(k)dup[k]=(dup[k]||0)+1}
+  const isDup=r=>r.name.trim()&&dup[r.name.trim()]>1,noAmt=r=>r.name.trim()&&!r.amount;
+  const all=agg(rows),g=agg(rows.filter(r=>r.side==='g')),b=agg(rows.filter(r=>r.side==='b'));
+  $('totLbl').textContent=both?'전체 축의금 (신랑측 + 신부측)':open.length?`${SIDE[open[0]]} 축의금`:'열린 장부 합계';
+  $('totAmt').textContent=open.length?won(all.amt):'—';
+  $('totSub').textContent=open.length?`${all.n}건`+(both?` · 신랑측 ${won(g.amt)} · 신부측 ${won(b.amt)}`:''):'장부를 열면 합계가 보여요';
+  $('rope').hidden=!both;const gp=all.amt?g.amt/all.amt*100:50;$('ropeG').style.width=gp+'%';$('ropeB').style.width=(100-gp)+'%';
+  const q=$('q').value.trim().toLowerCase();
+  const counts={all:rows.length,g:rows.filter(r=>r.side==='g').length,b:rows.filter(r=>r.side==='b').length,todo:rows.filter(r=>!r.thanked&&r.name.trim()).length,check:rows.filter(r=>isDup(r)||noAmt(r)).length};
+  const TABS=[['all','전체'],...(both?[['g','신랑측'],['b','신부측']]:[]),['todo','감사 전'],['check','확인 필요']];
+  if(!TABS.some(t=>t[0]===filter))filter='all';
+  $('tabs').innerHTML=TABS.map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filter===k}">${l}<em>${counts[k]}</em></button>`).join('');
+  let list=rows.filter(r=>filter==='all'||(filter==='g'||filter==='b'?r.side===filter:filter==='todo'?!r.thanked&&r.name.trim():isDup(r)||noAmt(r)));
+  if(q)list=list.filter(r=>(r.name+' '+r.rel).toLowerCase().includes(q));
+  const so=$('sort').value;list.sort(so==='amt'?(x,y)=>y.amount-x.amount||sortNo(x,y):so==='new'?(x,y)=>y.t-x.t:sortNo);
+  const sample=open.length&&!rows.length;if(sample)list=SAMPLE.map(r=>({...r,side:open[0]}));
+  $('rows').innerHTML=list.map(r=>{
+    const cls=sample?'sample':[isDup(r)?'dup':'',noAmt(r)?'noamt':'',r.thanked?'thx':'',r.id===editId?'sel':''].join(' ');
+    return `<tr class="${cls}" data-id="${sample?'':esc(r.id)}"><td class="n">${r.no||''}</td><td class="nw"><span class="dot d${r.side}"></span>${r.side==='g'?'신랑':'신부'}</td><td class="nw">${r.kind==='parent'?'부모님':'본인'}</td><td class="nm"><b>${esc(r.name)}</b></td><td>${esc(r.rel)}</td><td class="n">${r.amount?won(r.amount):''}</td><td class="nw">${esc(r.method)}</td><td><input type="checkbox" class="chk" aria-label="감사인사 완료" ${r.thanked?'checked':''} ${sample||readOnly?'disabled':''}></td></tr>`}).join('');
+  const en=$('emptyNote');en.hidden=!(sample||!list.length);
+  en.textContent=!open.length?'잠겨 있어요. 오른쪽 위에서 장부를 열면 기록이 보여요.':sample?'위 세 줄은 예시예요. 첫 봉투를 저장하면 사라져요.':'조건에 맞는 봉투가 없어요.';
+  checkNo();
+}
+
+/* ---------- form ---------- */
+const F={no:$('f-no'),name:$('f-name'),rel:$('f-rel'),amt:$('f-amt')};
+const radio=n=>{const el=document.querySelector(`input[name=${n}]:checked`);return el?el.value:''};
+const setRadio=(n,v)=>{const el=document.querySelector(`input[name=${n}][value="${v}"]`);if(el)el.checked=true};
+function nextNo(side,method){const bank=(method||radio('method'))==='계좌이체';const ns=rows.filter(r=>r.side===side&&(bank?r.no>=BANK:r.no<BANK)).map(r=>r.no);return ns.length?Math.max(...ns)+1:(bank?BANK:1)}
+function formState(){
+  const open=SIDES.filter(s=>keys[s]),cur=radio('side');
+  $('sideSeg').innerHTML=open.map(s=>`<label><input type="radio" name="side" value="${s}" id="side-${s}" ${s===cur||(!open.includes(cur)&&s===open[0])?'checked':''}><span>${SIDE[s]}</span></label>`).join('')||'<label><span style="color:var(--mut)">열린 장부 없음</span></label>';
+  $('gate').hidden=!!open.length;
+  const off=readOnly||!open.length;for(const el of $('form').querySelectorAll('input,button'))el.disabled=off;
+  $('importBtn').disabled=off;
+  if(!editId&&!F.name.value&&open.length)F.no.value=nextNo(radio('side'));
+}
+$('sideSeg').addEventListener('change',()=>{if(!editId)F.no.value=nextNo(radio('side'));checkNo()});
+document.querySelectorAll('input[name=method]').forEach(el=>el.addEventListener('change',()=>{if(!editId&&radio('side'))F.no.value=nextNo(radio('side'));checkNo()}));
+function checkNo(){
+  const no=Number(F.no.value),side=radio('side'),h=$('noHint');
+  const clash=no&&side&&rows.find(r=>r.side===side&&r.no===no&&r.id!==editId);
+  h.textContent=clash?`${SIDE[side]} ${no}번은 이미 ${clash.name||'이름 없음'}(으)로 있어요. 봉투 번호를 확인해 주세요.`:radio('method')==='계좌이체'?`계좌이체는 ${BANK}번부터 따로 번호를 매겨요.`:'';h.classList.toggle('warn',!!clash);
+}
+function amtHint(){const v=Number(F.amt.value);$('amtHint').textContent=v?`= ${won(Math.round(v*10000))}`:'금액을 아직 모르면 비워 두세요.'}
+$('amtChips').innerHTML=[3,5,7,10,15,20,30,50,100].map(v=>`<button type="button" data-v="${v}">${v}만</button>`).join('');
+$('amtChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.amt.value=b.dataset.v;amtHint();$('saveBtn').focus()});
+function resetForm(keep){
+  editId=null;$('form').classList.remove('editing');$('formTitle').textContent='봉투 입력';$('saveBtn').textContent='저장하고 다음 봉투';$('cancelBtn').hidden=true;$('delBtn').hidden=true;
+  F.name.value=F.rel.value=F.amt.value='';
+  if(!keep){setRadio('kind','self');setRadio('method','현장')}
+  if(radio('side'))F.no.value=nextNo(radio('side'));amtHint();render();
+}
+function openEdit(id){
+  const r=rows.find(x=>x.id===id);if(!r||readOnly)return;
+  editId=id;setRadio('side',r.side);setRadio('kind',r.kind);setRadio('method',r.method);
+  F.no.value=r.no||'';F.name.value=r.name;F.rel.value=r.rel;F.amt.value=r.amount?r.amount/10000:'';
+  $('form').classList.add('editing');$('formTitle').textContent=`${SIDE[r.side]} ${r.no}번 수정`;$('saveBtn').textContent='수정 저장';$('cancelBtn').hidden=false;$('delBtn').hidden=false;
+  amtHint();render();F.name.focus();if(matchMedia('(max-width:900px)').matches)$('form').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function putRow(r){if(!keys[r.side]){toast(`${SIDE[r.side]} 장부가 잠겨 있어요.`);return false}const{side,...row}=r;return enqueue(side,r.id,{row})}
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();if(readOnly||!radio('side'))return;
+  const name=F.name.value.trim();if(!name){F.name.focus();toast('이름을 넣어 주세요.');return}
+  const old=editId?rows.find(r=>r.id===editId):null;
+  const r={...clean({id:editId||newId(),kind:radio('kind'),no:F.no.value,name,rel:F.rel.value.trim(),amount:Math.round(Number(F.amt.value||0)*10000),method:radio('method'),thanked:old?old.thanked:false,t:old?old.t:Date.now()},radio('side'))};
+  $('saveBtn').disabled=true;const ok=putRow(r);$('saveBtn').disabled=readOnly;
+  if(ok){toast(old?`${r.name} 수정했어요.`:`${SIDE[r.side]} ${r.no}번 ${r.name} 저장했어요.`);resetForm(true);F.name.focus()}
+});
+$('cancelBtn').addEventListener('click',()=>resetForm(true));
+$('delBtn').addEventListener('click',async()=>{
+  const r=rows.find(x=>x.id===editId);if(!r)return;const d=$('delBtn');
+  if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='한 번 더 누르면 삭제';setTimeout(()=>{d.dataset.arm='';d.textContent='삭제'},3000);return}
+  d.dataset.arm='';d.textContent='삭제';
+  if(enqueue(r.side,r.id,{del:true})){lastDel=r;resetForm(true);toast(`${r.name} 봉투를 지웠어요.`,true)}
+});
+F.no.addEventListener('input',checkNo);F.amt.addEventListener('input',amtHint);
+
+/* ---------- table + filters ---------- */
+$('rows').addEventListener('click',async e=>{
+  const tr=e.target.closest('tr');if(!tr||!tr.dataset.id)return;
+  if(e.target.classList.contains('chk')){const r=rows.find(x=>x.id===tr.dataset.id);if(r)putRow({...r,thanked:e.target.checked});return}
+  openEdit(tr.dataset.id);
+});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;render()}});
+$('q').addEventListener('input',render);$('sort').addEventListener('change',render);
+
+/* ---------- toast ---------- */
+function toast(msg,undo){$('toastMsg').textContent=msg;$('toastUndo').hidden=!undo;$('toast').style.display='flex';clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').style.display='none';lastDel=null},undo?6000:2600)}
+$('toastUndo').addEventListener('click',async()=>{if(!lastDel)return;const r=lastDel;lastDel=null;$('toast').style.display='none';if(putRow(r))toast(`${r.name} 봉투를 되살렸어요.`)});
+
+/* ---------- excel export / import ---------- */
+const HEAD=['No','측','손님 구분','이름','관계·소속','금액(원)','식권(장)','받은 방법','감사인사','메모'];
+const lineOf=r=>[r.no||'',SIDE[r.side],KIND[r.kind],r.name,r.rel,r.amount||'','',r.method,r.thanked?'O':'',''];
+/* built-in .xlsx writer: plain XML parts in an uncompressed zip, so it works offline */
+const XE=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function sheetXml(aoa,widths,freeze){
+  const rowsX=aoa.map((row,ri)=>`<row r="${ri+1}">`+row.map((cell,ci)=>{
+    const o=cell&&typeof cell==='object'?cell:{v:cell},v=o.v,ref=String.fromCharCode(65+ci)+(ri+1),st=o.s?` s="${o.s}"`:'';
+    if(v===null||v===undefined||v==='')return o.s?`<c r="${ref}"${st}/>`:'';
+    if(typeof v==='number'&&isFinite(v))return `<c r="${ref}"${st}><v>${v}</v></c>`;
+    return `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${XE(v)}</t></is></c>`}).join('')+'</row>').join('');
+  const view=freeze?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:'';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${view}<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsX}</sheetData></worksheet>`;
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){
+  const parts=[],cen=[];let off=0;
+  for(const f of files){
+    const name=te.encode(f.name),data=typeof f.data==='string'?te.encode(f.data):f.data,crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));[[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,0,2],[12,0x21,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,name.length,2],[28,0,2]].forEach(([o,v,z])=>z===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    const c=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,0,2],[14,0x21,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,name.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,z])=>z===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
+    parts.push(new Uint8Array(h.buffer),name,data);cen.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length;
+  }
+  const cdSize=cen.reduce((a,u)=>a+u.length,0),e=new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,files.length,2],[10,files.length,2],[12,cdSize,4],[16,off,4],[20,0,2]].forEach(([o,v,z])=>z===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+  const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((a,u)=>a+u.length,0));let p=0;for(const u of all){out.set(u,p);p+=u.length}return out;
+}
+function buildXlsx(sheets){
+  const NS='http://schemas.openxmlformats.org/';
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="16"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8ECF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files=[
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets>${sheets.map((sh,i)=>`<sheet name="${XE(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:styles},
+    ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(sh.rows,sh.widths,sh.freeze)}))];
+  return zip(files);
+}
+/* save a file with a normal browser download (아이패드는 파일 앱으로 저장) */
+async function saveFile(filename,data,mime){
+  const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return 'saved';
+}
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`};
+function workbookFor(){
+  const sorted=[...rows].sort(sortNo),open=SIDES.filter(s=>keys[s]);
+  const H=HEAD.map(v=>({v,s:1}));
+  const ledger=[[{v:'축의금 접수 장부',s:4}],[`2026-12-05 박민수 ♥ 박소진 · ${open.map(s=>SIDE[s]).join(', ')} · 내보낸 시각 ${new Date().toLocaleString('ko-KR')}`],[],H,
+    ...sorted.map(r=>{const l=lineOf(r);l[0]=r.no||null;l[5]={v:r.amount||null,s:2};return l})];
+  const part=(s,k)=>{const l=rows.filter(r=>r.side===s&&(!k||r.kind===k));return[l.filter(r=>r.name.trim()).length,{v:l.reduce((a,r)=>a+r.amount,0),s:2}]};
+  const hd=(a,b,c)=>[{v:a,s:1},{v:b,s:1},{v:c,s:1}];
+  const sum=[[{v:'축의금 요약',s:4}],[],hd('측 / 손님 구분','건수','금액 합계(원)')];
+  for(const s of open)sum.push([`${SIDE[s]} · 본인 손님`,...part(s,'self')],[`${SIDE[s]} · 부모님 손님`,...part(s,'parent')],[{v:`${SIDE[s]} 소계`,s:5},...part(s)]);
+  sum.push([{v:'합계',s:5},rows.filter(r=>r.name.trim()).length,{v:rows.reduce((a,r)=>a+r.amount,0),s:3}],[],hd('부모님께 드릴 금액','건수','금액(원)'));
+  for(const s of open)sum.push([`${SIDE[s]} 부모님`,...part(s,'parent')]);
+  sum.push([],hd('받은 방법','건수','금액 합계(원)'),...METHODS.map(m=>{const l=rows.filter(r=>r.method===m);return[m,l.length,{v:l.reduce((a,r)=>a+r.amount,0),s:2}]}),[],['감사인사 완료',rows.filter(r=>r.thanked).length]);
+  return buildXlsx([{name:'접수 장부',rows:ledger,widths:[6,9,11,12,16,12,8,10,9,24],freeze:4},{name:'요약',rows:sum,widths:[24,8,16]}]);
+}
+$('xlsxBtn').addEventListener('click',async()=>{
+  const h=$('xlsxHint');if(!rows.length){h.textContent='열려 있는 장부에 기록이 없어요.';return}
+  const who=SIDES.filter(s=>keys[s]).map(s=>SIDE[s]).join('_');
+  try{const st=await saveFile(`축의금_접수장부_${who}_${stamp()}.xlsx`,workbookFor(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');h.textContent=st==='saved'?'엑셀 파일을 만들었어요. 다운로드 폴더(아이패드는 파일 앱)를 확인해 주세요.':''}
+  catch(e){h.textContent=e&&e.code==='declined'?'':'파일을 저장하지 못했어요. 복사 버튼을 써 주세요.'}
+});
+$('copyBtn').addEventListener('click',async()=>{
+  if(!rows.length){$('xlsxHint').textContent='열려 있는 장부에 기록이 없어요.';return}
+  const t=[HEAD,...[...rows].sort(sortNo).map(lineOf)].map(l=>l.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\r\n');
+  try{await navigator.clipboard.writeText(t);toast('복사했어요. 엑셀 접수 장부의 A4 칸에 붙여넣으세요.')}
+  catch(e){const b=$('copyBox');b.hidden=false;b.value=t;b.focus();b.select();toast('직접 복사해 주세요 (Ctrl+C).')}
+});
+$('importBtn').addEventListener('click',async()=>{
+  if(readOnly)return;const h=$('importHint');
+  const lines=$('pasteBox').value.split(/\r?\n/).filter(l=>l.trim());const out=[];let locked=0;
+  for(const l of lines){
+    const c=(l.includes('\t')?l.split('\t'):l.split(',')).map(x=>x.trim());
+    const name=c[3]||'';if(!name||c[0]==='No')continue;
+    const side=c[1]==='신부측'?'b':'g';if(!keys[side]){locked++;continue}
+    let amt=Number(String(c[5]||'').replace(/[,원\s]/g,''))||0;if(amt>0&&amt<1000)amt*=10000;
+    out.push(clean({id:newId(),no:c[0],kind:c[2]==='부모님 손님'?'parent':'self',name,rel:c[4],amount:amt,method:c[7],thanked:/^o$/i.test(c[8]||''),t:Date.now()},side));
+  }
+  if(!out.length){h.textContent=locked?`잠긴 측의 줄 ${locked}개만 있어요. 그 측 장부를 먼저 열어 주세요.`:'가져올 줄을 찾지 못했어요. 이름 칸이 4번째에 있는지 확인해 주세요.';return}
+  for(const r of out){const{side,...row}=r;queue[side][row.id]={row}}
+  for(const s of SIDES)if(out.some(r=>r.side===s)){ls.set(QK+s,queue[s]);sync(s)}
+  compose();h.textContent=`${out.length}건을 넣었어요. 구글 시트로 보내는 중이에요.`+(locked?` 잠긴 측 ${locked}줄은 건너뛰었어요.`:'');$('pasteBox').value='';
+});
+
+function boot(){
+  for(const s of SIDES){
+    queue[s]=ls.get(QK+s)||{};
+    const k=ls.get(KK+s);
+    if(k&&urlOf(s)){keys[s]=k;server[s]=ls.get(CK+s)||[]}
+  }
+  formState();compose();syncAll();
+  setInterval(()=>{if(document.visibilityState==='visible')syncAll()},POLL);
+  addEventListener('online',syncAll);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncAll()});
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+amtHint();boot();
+
+}
+</script>
+</body>
+</html>
