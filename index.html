@@ -185,10 +185,10 @@ tr.sel td{box-shadow:inset 0 2px 0 var(--g),inset 0 -2px 0 var(--g)}
       </div>
       <div class="fld row2">
         <div><label for="f-no">No</label><input type="number" id="f-no" min="1" inputmode="numeric"></div>
-        <div><label for="f-name">이름</label><input type="text" id="f-name" required></div>
+        <div><label for="f-name">이름</label><input type="text" id="f-name" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
       </div>
       <div class="hint full" id="noHint"></div>
-      <div class="fld"><label for="f-rel">관계·소속</label><input type="text" id="f-rel" placeholder="예: 회사 동기, 대학 친구"></div>
+      <div class="fld"><label for="f-rel">관계·소속</label><input type="text" id="f-rel" placeholder="예: 회사 동기, 대학 친구" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
       <div class="fld full"><label for="f-amt">금액 (만 원 단위)</label><input type="number" id="f-amt" min="0" step="0.5" inputmode="decimal">
         <div class="chips" id="amtChips"></div>
         <div class="hint" id="amtHint"></div>
@@ -399,6 +399,32 @@ function render(){
   checkNo();
 }
 
+/* ---------- 한글 입력 보정 (아이패드 Safari) ----------
+   마지막 글자를 조합하는 중에 다른 칸으로 넘어가면, Safari가 그 글자를 새 칸에도 넣는 경우가 있어요.
+   새 칸에 들어간 그 한 글자를 바로 지웁니다. 원래 칸의 글자는 그대로 둡니다. */
+const IME={on:false,guard:null,last:null};
+const isText=el=>el&&el.tagName==='INPUT'&&(el.type==='text'||el.type==='search');
+document.addEventListener('compositionstart',()=>{IME.on=true},true);
+document.addEventListener('compositionend',()=>{IME.on=false},true);
+document.addEventListener('focusin',e=>{
+  const prev=IME.last,el=e.target;IME.last=el;
+  if(isText(prev)&&isText(el)&&prev!==el&&prev.value){IME.guard={el,prev,tail:prev.value.slice(-1),start:el.value,until:Date.now()+800}}
+  else IME.guard=null;
+},true);
+function imeFix(e){
+  const g=IME.guard;if(!g||e.target!==g.el)return;
+  if(Date.now()>g.until){IME.guard=null;return}
+  if(g.el.value===g.start+g.tail&&g.prev.value.endsWith(g.tail)){g.el.value=g.start;IME.guard=null;e.stopImmediatePropagation()}
+  else if(g.el.value!==g.start)IME.guard=null;
+}
+document.addEventListener('input',imeFix,true);
+document.addEventListener('compositionupdate',imeFix,true);
+function settleIme(){
+  const a=document.activeElement;if(isText(a))a.blur();
+  if(!IME.on)return Promise.resolve();
+  return new Promise(r=>{const f=()=>{document.removeEventListener('compositionend',f,true);r()};document.addEventListener('compositionend',f,true);setTimeout(f,400)});
+}
+
 /* ---------- form ---------- */
 const F={no:$('f-no'),name:$('f-name'),rel:$('f-rel'),amt:$('f-amt')};
 const radio=n=>{const el=document.querySelector(`input[name=${n}]:checked`);return el?el.value:''};
@@ -438,6 +464,7 @@ function openEdit(id){
 function putRow(r){if(!keys[r.side]){toast(`${SIDE[r.side]} 장부가 잠겨 있어요.`);return false}const{side,...row}=r;return enqueue(side,r.id,{row})}
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();if(readOnly||!radio('side'))return;
+  await settleIme();
   const name=F.name.value.trim();if(!name){F.name.focus();toast('이름을 넣어 주세요.');return}
   const old=editId?rows.find(r=>r.id===editId):null;
   const r={...clean({id:editId||newId(),kind:radio('kind'),no:F.no.value,name,rel:F.rel.value.trim(),amount:Math.round(Number(F.amt.value||0)*10000),method:radio('method'),thanked:old?old.thanked:false,t:old?old.t:Date.now()},radio('side'))};
