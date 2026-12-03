@@ -400,29 +400,46 @@ function render(){
 }
 
 /* ---------- 한글 입력 보정 (아이패드 Safari) ----------
-   마지막 글자를 조합하는 중에 다른 칸으로 넘어가면, Safari가 그 글자를 새 칸에도 넣는 경우가 있어요.
-   새 칸에 들어간 그 한 글자를 바로 지웁니다. 원래 칸의 글자는 그대로 둡니다. */
+   마지막 글자를 조합하는 중에 다른 칸을 누르면, Safari가 그 글자를 새 칸에도 넣어요(예: 이름 '바보' → 소속 '보라면').
+   1) 다른 칸을 누르는 순간 지금 칸을 먼저 빠져나와 조합을 끝내서, 글자가 넘어가지 않게 합니다.
+   2) 그래도 넘어온 글자는 새 칸 맨 앞에서 지웁니다. 원래 칸의 글자는 그대로 둡니다. */
 const IME={on:false,guard:null,last:null};
-const isText=el=>el&&el.tagName==='INPUT'&&(el.type==='text'||el.type==='search');
+const isText=el=>!!el&&el.tagName==='INPUT'&&(el.type==='text'||el.type==='search');
 document.addEventListener('compositionstart',()=>{IME.on=true},true);
 document.addEventListener('compositionend',()=>{IME.on=false},true);
+function blurBeforeSwitch(e){
+  const a=document.activeElement,t=e.target&&e.target.closest?e.target.closest('input'):null;
+  if(isText(a)&&isText(t)&&t!==a)a.blur();
+}
+document.addEventListener('touchstart',blurBeforeSwitch,{capture:true,passive:true});
+document.addEventListener('pointerdown',blurBeforeSwitch,true);
 document.addEventListener('focusin',e=>{
   const prev=IME.last,el=e.target;IME.last=el;
-  if(isText(prev)&&isText(el)&&prev!==el&&prev.value){IME.guard={el,prev,tail:prev.value.slice(-1),start:el.value,until:Date.now()+800}}
-  else IME.guard=null;
+  IME.guard=isText(prev)&&isText(el)&&prev!==el&&prev.value?{el,prev,tail:prev.value.slice(-1),start:el.value,until:Date.now()+1500}:null;
 },true);
+function stripLeak(el){
+  const lead=el&&el.dataset.leak;if(!lead)return;
+  delete el.dataset.leak;
+  const st=el.dataset.leakStart||'';delete el.dataset.leakStart;
+  if(el.value.startsWith(st+lead))el.value=st+el.value.slice(st.length+lead.length);
+}
 function imeFix(e){
   const g=IME.guard;if(!g||e.target!==g.el)return;
-  if(Date.now()>g.until){IME.guard=null;return}
-  if(g.el.value===g.start+g.tail&&g.prev.value.endsWith(g.tail)){g.el.value=g.start;IME.guard=null;e.stopImmediatePropagation()}
-  else if(g.el.value!==g.start)IME.guard=null;
+  IME.guard=null;
+  if(Date.now()>g.until||e.inputType==='insertFromPaste'||!g.prev.value.endsWith(g.tail))return;
+  const v=g.el.value;
+  if(v===g.start+g.tail){g.el.value=g.start;e.stopImmediatePropagation();return}
+  if(v.startsWith(g.start+g.tail)){g.el.dataset.leak=g.tail;g.el.dataset.leakStart=g.start;if(!IME.on)stripLeak(g.el)}
 }
 document.addEventListener('input',imeFix,true);
-document.addEventListener('compositionupdate',imeFix,true);
+document.addEventListener('compositionupdate',e=>{const g=IME.guard;if(g&&e.target===g.el)setTimeout(()=>imeFix({target:g.el,stopImmediatePropagation(){}}),0)},true);
+document.addEventListener('compositionend',e=>{if(e.target.dataset&&e.target.dataset.leak)setTimeout(()=>stripLeak(e.target),0)},true);
+document.addEventListener('focusout',e=>stripLeak(e.target),true);
 function settleIme(){
   const a=document.activeElement;if(isText(a))a.blur();
+  for(const el of document.querySelectorAll('#form input[type=text]'))stripLeak(el);
   if(!IME.on)return Promise.resolve();
-  return new Promise(r=>{const f=()=>{document.removeEventListener('compositionend',f,true);r()};document.addEventListener('compositionend',f,true);setTimeout(f,400)});
+  return new Promise(r=>{const f=()=>{document.removeEventListener('compositionend',f,true);for(const el of document.querySelectorAll('#form input[type=text]'))stripLeak(el);r()};document.addEventListener('compositionend',f,true);setTimeout(f,400)});
 }
 
 /* ---------- form ---------- */
